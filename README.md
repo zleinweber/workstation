@@ -4,8 +4,9 @@ A recipe-driven dotfiles manager with basic configuration management, written in
 
 **Status: initial implementation.** Help, version, `list`, and `describe` work.
 The V1 YAML parser supports empty recipes and link action fields; see
-[example recipes](examples/recipes/). Linking, setup/dry-run, downloads, and script
-execution are not implemented yet.
+[example recipes](examples/recipes/). The library can inspect a link action and
+produce a plan. Applying links, setup/dry-run, downloads, and script execution
+are planned.
 
 Workstation will take a local dotfiles repository and a named YAML recipe, explain
 the recipe, and apply its actions. Configuration files and personal scripts stay

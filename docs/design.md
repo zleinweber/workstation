@@ -168,6 +168,39 @@ Serialize setup runs per user with a lock in the platform's user state directory
 
 ## Actions
 
+### Internal action contract
+
+Each action is one ordered recipe step. The recipe enum selects a built-in
+implementation, and shared resolution validates inputs and resolves paths before
+inspection. `describe` uses those resolved inputs. Dry-run adds inspection, and
+setup inspects before applying changes.
+
+The intended Rust interface has this shape:
+
+```rust
+trait Action {
+    type Plan;
+
+    fn inspect(&self, context: &InspectContext) -> Result<Self::Plan, ActionError>;
+    fn apply(&self, plan: &Self::Plan, context: &ApplyContext)
+        -> Result<ActionOutcome, ActionError>;
+}
+```
+
+Each implementation chooses its own `Plan` type. Inspection reads local state
+and reports proposed changes, unchanged entries, conflicts, or unknown effects.
+It never writes files, downloads, or runs recipe code. A known conflict belongs
+in the plan so a preview can show it alongside other findings. An invalid input
+or an inspection failure returns an error.
+
+Application rechecks the plan's assumptions against current state before making
+changes. Outcomes and errors report what actually happened, including completed
+work and backups when an action fails partway through. The runner owns recipe
+order, conditions, locking, interruption, stopping on failure, and summaries.
+
+Link inspection currently exposes `LinkPlan` from a resolved link action. The
+trait sketch and execution types will be revisited when application is added.
+
 ### Link
 
 Requires non-whitespace strings `source` and `target`; optional `conflict` is
@@ -177,10 +210,18 @@ Mirror a bundle into its target with real directories and absolute file symlinks
 This is a subset of GNU Stow behavior, without directory folding. Reject source
 symlinks and special files with actionable errors.
 
+Inspection validates the whole bundle, then visits entries in sorted order with
+parents before children. It records missing directories, links to create,
+unchanged links, blocking conflicts, and entries that would need a backup. Backup
+locations are chosen during application. Inspection treats symlinked target
+directories and ancestors as blocked, and skips their target subtrees. Use real
+directory paths for the target and its ancestors. Target paths containing `..`
+and destinations within the source bundle are rejected during inspection.
+
 A symlink to the intended source is unchanged. Real files, broken symlinks, and
-links elsewhere are conflicts. Reject conflicting ancestors, target ancestor
-symlinks that escape the intended tree, and bundles declaring the same destination
-file. Bundles may share parent directories, as both examples above share `~/`.
+links elsewhere are conflicts. Recipe-wide planning must also reject bundles
+declaring the same destination file. Bundles may share parent directories, as
+both examples above share `~/`.
 
 The default `conflict: error` stops on a conflict. Opt-in `conflict: backup` moves
 the conflicting entry to a unique location recorded in the summary, without
