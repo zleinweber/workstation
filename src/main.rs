@@ -67,6 +67,7 @@ fn run(cli: Cli) -> Result<(), String> {
                         source,
                         target,
                         conflict,
+                        ..
                     } => {
                         let conflict = match conflict {
                             Conflict::Error => "error",

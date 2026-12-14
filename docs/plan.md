@@ -37,7 +37,8 @@ explained without invoking its scripts or touching the target machine.
 
 ## 2 Link and preview
 
-- Introduce a shared plan representation and local filesystem inspection.
+- Implemented read-only link inspection and `LinkPlan` for individual actions.
+- Wire inspection into recipe-wide planning and conflict checks.
 - Implement file symlinks, real parent directories, and deterministic traversal.
 - Implement error and unique-backup conflict policies.
 - Add `setup --dry-run`, sequential execution, and action summaries.
